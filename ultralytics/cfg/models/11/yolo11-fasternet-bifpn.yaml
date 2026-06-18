@@ -1,0 +1,44 @@
+
+nc: 80
+scales:
+  n: [0.50, 0.25, 1024]
+  s: [0.50, 0.50, 1024]
+  m: [0.50, 1.00, 512]
+  l: [1.00, 1.00, 512]
+  x: [1.00, 1.50, 512]
+fusion_mode: bifpn
+node_mode: C3k2
+head_channel: 256
+
+
+backbone:
+  - [-1, 1, fasternet_t0, []]
+  - [-1, 1, SPPF, [1024, 5]]
+  - [-1, 2, C2PSA, [1024]]
+
+head:
+  - [2, 1, Conv, [head_channel]]
+  - [3, 1, Conv, [head_channel]]
+  - [6, 1, Conv, [head_channel]]
+
+  - [-1, 1, nn.Upsample, [None, 2, 'nearest']]
+  - [[-1, 8], 1, Fusion, [fusion_mode]]
+  - [-1, 3, node_mode, [head_channel, False]]
+  
+  - [-1, 1, nn.Upsample, [None, 2, 'nearest']]
+  - [[-1, 7], 1, Fusion, [fusion_mode]]
+  - [-1, 3, node_mode, [head_channel, False]]
+
+  - [1, 1, Conv, [head_channel, 3, 2]]
+  - [[-1, 7, 15], 1, Fusion, [fusion_mode]]
+  - [-1, 3, node_mode, [head_channel, False]]
+
+  - [-1, 1, Conv, [head_channel, 3, 2]]
+  - [[-1, 8, 12], 1, Fusion, [fusion_mode]]
+  - [-1, 3, node_mode, [head_channel, False]]
+
+  - [-1, 1, Conv, [head_channel, 3, 2]]
+  - [[-1, 9], 1, Fusion, [fusion_mode]]
+  - [-1, 3, node_mode, [head_channel, False]]
+
+  - [[18, 21, 24], 1, Detect, [nc]]
